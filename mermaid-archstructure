@@ -1,0 +1,45 @@
+flowchart TD
+    %% --- LAYERS ---
+
+    subgraph L1[Users]
+        CUSTOMER["Customer (External)"]
+        AGENT["Admin / Agent"]
+    end
+
+    subgraph L2[Communication Layer - Exchange Online]
+        SM["Shared Mailbox\nsupport@company.com"]
+        PF["Processed Folder"]
+        AM["Archive Mailbox\n(In-Place Archive)"]
+    end
+
+    subgraph L3[Automation Layer - Azure]
+        LA["Logic App\n'Process Incoming Emails'"]
+    end
+
+    subgraph L4[Data Layer - SharePoint 'CustomerOps']
+        CUST["Customers List"]
+        CASES["Cases List"]
+        DOCS["CustomerDocuments\nDocument Library"]
+    end
+
+    %% --- FLOWS ---
+
+    %% Users <-> Mail
+    CUSTOMER -->|Send email| SM
+    AGENT <-->|Read / Reply| SM
+    AGENT -->|Access archive| AM
+
+    %% Mail -> Logic App
+    SM -->|New email trigger| LA
+
+    %% Logic App -> SharePoint
+    LA -->|Identify / Create Customer| CUST
+    LA -->|Create / Update Case| CASES
+    LA -->|Save attachments| DOCS
+
+    %% Logic App -> Mailbox cleanup
+    LA -->|Move processed mail| PF
+
+    %% Retention
+    PF -->|Retention Policy:\nMove old items| AM
+    SM -->|Retention Policy:\nMove old items| AM
